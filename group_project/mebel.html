@@ -44,8 +44,8 @@
             sans: ['Plus Jakarta Sans', 'Inter', '-apple-system', 'sans-serif'],
           },
           boxShadow: {
-            'cozy': '0 10px 30px -10px rgba(43, 43, 43, 0.05), 0 4px 12px -2px rgba(43, 43, 43, 0.03)',
-            'cozy-hover': '0 20px 40px -12px rgba(43, 43, 43, 0.1), 0 8px 20px -4px rgba(43, 43, 43, 0.04)',
+            'cozy': '0 10px 30px -10px rgba(43, 43, 43, 0.06), 0 4px 12px -2px rgba(43, 43, 43, 0.03)',
+            'cozy-hover': '0 22px 44px -12px rgba(43, 43, 43, 0.12), 0 8px 20px -4px rgba(43, 43, 43, 0.05)',
             'drawer': '-10px 0 30px rgba(43, 43, 43, 0.08)',
           }
         }
@@ -69,10 +69,10 @@
       overflow: hidden;
     }
     .img-zoom-container img {
-      transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
     }
     .img-zoom-container:hover img {
-      transform: scale(1.05);
+      transform: scale(1.06);
     }
     
     /* Theme colours as variables so Evening mode can swap them */
@@ -108,10 +108,33 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Gentle entrance animations */
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-    .animate-fadeIn { animation: fadeIn .5s ease both; }
-    .animate-slideUp { animation: slideUp .35s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.06); opacity: 1; } }
+    @keyframes lineExpand { from { width: 0%; } to { width: 100%; } }
+    
+    .animate-fadeIn { animation: fadeIn .6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-slideUp { animation: slideUp .4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .animate-breathe { animation: breathe 2.4s ease-in-out infinite; }
+    .animate-lineExpand { animation: lineExpand 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Cozy Scroll Reveal for Furniture Cards & Sections */
+    .scroll-reveal {
+      opacity: 0;
+      transform: translateY(28px) scale(0.985);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .scroll-reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Warm ambient paper grain overlay for extra coziness */
+    .cozy-grain {
+      background-image: radial-gradient(rgba(200, 109, 81, 0.04) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
 
     /* Keyboard focus ring */
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -120,21 +143,73 @@
     input[type=range] { accent-color: #C86D51; }
   </style>
 </head>
-<body class="bg-cream text-charcoal font-sans antialiased selection:bg-terracotta/20 selection:text-terracotta">
+<body class="bg-cream text-charcoal font-sans antialiased selection:bg-terracotta/20 selection:text-terracotta cozy-grain">
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useContext, createContext } = React;
+    const { useState, useEffect, useMemo, useContext, createContext, useRef } = React;
 
-    // Shared money formatter (set up inside <App />, used by every price on the site)
+    // Shared money formatter
     const MoneyCtx = createContext({ fmt: (n) => '$' + Math.round(n).toLocaleString(), currency: 'USD' });
     const useMoney = () => useContext(MoneyCtx);
 
-    // --- MOCK PRODUCT DATA (Premium Japandi / Scandinavian Collection) ---
+    // --- CUSTOM HOOK: SMOOTH SCROLL PROGRESS FOR PARALLAX FURNITURE DRIFT ---
+    function useScrollY() {
+      const [scrollY, setScrollY] = useState(0);
+      useEffect(() => {
+        let ticking = false;
+        const onScroll = () => {
+          if (!ticking) {
+            window.requestAnimationFrame(() => {
+              setScrollY(window.scrollY || 0);
+              ticking = false;
+            });
+            ticking = true;
+          }
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+      }, []);
+      return scrollY;
+    }
+
+    // --- REUSABLE SCROLL-REVEAL WRAPPER ---
+    function ScrollReveal({ children, delay = 0, className = '' }) {
+      const ref = useRef(null);
+      const [visible, setVisible] = useState(false);
+
+      useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) {
+              setVisible(true);
+              observer.disconnect();
+            }
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+      }, []);
+
+      return (
+        <div
+          ref={ref}
+          style={{ transitionDelay: `${delay}ms` }}
+          className={`scroll-reveal ${visible ? 'is-visible' : ''} ${className}`}
+        >
+          {children}
+        </div>
+      );
+    }
+
+    // --- REALISTIC JAPANDI & SCANDINAVIAN FURNITURE COLLECTION (12 PIECES) ---
     const PRODUCTS = [
       {
         id: 'p1',
-        name: 'Komorebi Bouclé Lounge Sofa',
+        name: 'Komorebi Bouclé 3-Seater Sofa',
         category: 'sofas',
         categoryName: 'Sofas',
         price: 2450,
@@ -148,15 +223,15 @@
           'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Deep, cloud-like seating wrapped in tactile organic Italian bouclé fabric with solid white oak base.',
-        fullDesc: 'Designed to cultivate stillness, the Komorebi Sofa pairs low-slung Scandinavian proportions with Japanese minimalism. Crafted with high-resilience memory foam, feather-down layering, and FSC-certified kiln-dried oak frame.',
-        materials: 'Heavyweight organic wool bouclé, Solid White Oak, Pocket Coil Core, Goose Feather Padding.',
+        shortDesc: 'Deep, cloud-like seating wrapped in tactile organic Italian wool bouclé with a solid white oak plinth.',
+        fullDesc: 'Designed to cultivate stillness, the Komorebi Sofa pairs low-slung Scandinavian proportions with Japanese minimalism. Crafted with pocket-coil springs, feather-down layering, and an FSC-certified kiln-dried European oak frame.',
+        materials: 'Heavyweight Italian wool-blend bouclé (45,000 Martindale rubs), Solid White Oak, Pocket Coil Core, Ethically Sourced Goose Feather.',
         dimensions: 'W: 230cm × D: 105cm × H: 72cm (Seat Height: 42cm)',
         weight: '68 kg'
       },
       {
         id: 'p2',
-        name: 'Asahi Soft-Curve Lounge Chair',
+        name: 'Asahi Curved Walnut Lounge Chair',
         category: 'chairs',
         categoryName: 'Lounge Chairs',
         price: 1180,
@@ -170,15 +245,15 @@
           'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1580481072645-022f9a6d8310?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Enveloping cocoon armless lounge chair upholstered in warm oat linen blend.',
-        fullDesc: 'The Asahi Chair invites quiet moments of reading and meditation. Its gently sculpted silhouette offers ergonomic lumbar support while maintaining a sleek, unobtrusive profile in modern cozy living spaces.',
-        materials: '70% Belgian Linen / 30% Cotton, Steam-bent Walnut frame, High-density natural foam.',
-        dimensions: 'W: 84cm × D: 88cm × H: 76cm',
+        shortDesc: 'Enveloping cocoon lounge chair upholstered in warm oat Belgian linen with steam-bent walnut legs.',
+        fullDesc: 'The Asahi Chair invites quiet moments of reading and morning coffee. Its gently sculpted backrest offers ergonomic lumbar support while maintaining a warm, airy silhouette.',
+        materials: '70% Belgian Linen / 30% Cotton, Steam-bent American Walnut frame, High-resilience plant-based foam.',
+        dimensions: 'W: 84cm × D: 88cm × H: 76cm (Seat Height: 41cm)',
         weight: '22 kg'
       },
       {
         id: 'p3',
-        name: 'Norden Solid Oak Dining Table',
+        name: 'Norden Solid White Oak Dining Table',
         category: 'tables',
         categoryName: 'Dining Tables',
         price: 1890,
@@ -192,15 +267,15 @@
           'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Generous 8-seater dining table with soft pill-shaped corners and hand-brushed matte oil finish.',
-        fullDesc: 'Gather around authentic solid wood. Each Norden dining table highlights the unique grain patterns of sustainably harvested European White Oak, hand-finished with non-toxic natural matte wax.',
-        materials: 'Solid European White Oak, Natural Matte Hardwax-Oil.',
+        shortDesc: 'Generous 6-to-8 seater dining table with chamfered bullnose edges and hand-rubbed matte hardwax oil.',
+        fullDesc: 'Gather around authentic solid timber. Each Norden dining table highlights the natural cathedral grain of sustainably harvested European White Oak, finished with zero-VOC natural hardwax oil.',
+        materials: '100% Solid European White Oak, Rubio Monocoat Natural Matte Hardwax-Oil.',
         dimensions: 'L: 220cm × W: 95cm × H: 75cm (Tabletop thickness: 3.5cm)',
         weight: '62 kg'
       },
       {
         id: 'p4',
-        name: 'Zenith Minimal Platform Bed',
+        name: 'Zenith Low-Profile Ash Platform Bed',
         category: 'beds',
         categoryName: 'Beds',
         price: 2100,
@@ -214,15 +289,15 @@
           'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Low-profile solid Ash bed frame with padded floating linen headboard.',
-        fullDesc: 'Transform your bedroom into a soothing sanctuary. The Zenith Bed features quiet joinery techniques eliminating squeaks, floating side rails, and integrated nightstand ledges.',
-        materials: 'Solid White Ash wood, Upholstered Sand Linen headboard cushion, Solid pine slat system.',
-        dimensions: 'Queen (L: 218cm × W: 168cm × H: 90cm frame height 22cm)',
+        shortDesc: 'Grounded solid ash wood frame with a removable sand-linen cushioned headboard and silent mortise joinery.',
+        fullDesc: 'Transform your bedroom into a soothing sanctuary. The Zenith Bed uses traditional Japanese mortise-and-tenon joinery to eliminate creaks, paired with recessed legs for a gentle floating effect.',
+        materials: 'Solid European White Ash, Removable Sand Linen Headboard Cover, Solid Birch Slat System.',
+        dimensions: 'Queen: L: 218cm × W: 168cm × H: 90cm (Frame height: 24cm)',
         weight: '74 kg'
       },
       {
         id: 'p5',
-        name: 'Wabi Ceramic Pendant Lamp',
+        name: 'Wabi Hand-Thrown Stoneware Pendant',
         category: 'lighting',
         categoryName: 'Lighting',
         price: 360,
@@ -236,15 +311,15 @@
           'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Hand-thrown unglazed stoneware shade providing warm ambient downlight.',
-        fullDesc: 'Each Wabi pendant light is individually thrown on the potter\'s wheel in Kyoto. The exterior features subtle raw clay texture, while the interior is glazed in warm cream to diffuse soft golden illumination.',
-        materials: 'Stoneware Clay, Brass fittings, Braided fabric cord (2m length).',
+        shortDesc: 'Wheel-thrown unglazed stoneware shade with a warm cream glazed interior for soft golden pools of light.',
+        fullDesc: 'Each Wabi pendant light is individually thrown by ceramic artisans. The raw speckled clay exterior contrasts with a satin-glazed inner dome that casts a warm 2700K glow over dining tables or bedside corners.',
+        materials: 'High-fire Speckled Stoneware Clay, Brushed Brass Canopy, 2m Twisted Linen Cord (E27 Bulb included).',
         dimensions: 'Diameter: 34cm × Height: 22cm',
         weight: '3.2 kg'
       },
       {
         id: 'p6',
-        name: 'Travertine Low Coffee Table',
+        name: 'Tivoli Honed Travertine Coffee Table',
         category: 'tables',
         categoryName: 'Tables',
         price: 980,
@@ -258,15 +333,15 @@
           'https://images.unsplash.com/photo-1532323544230-7191fd51bc1b?auto=format&fit=crop&w=1200&q=80',
           'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Honed Roman travertine stone table with monolithic geometric base.',
-        fullDesc: 'Celebrated for its organic porous textures and warm beige tones. Cut from solid Italian travertine slabs, sealed with a stain-resistant matte finish.',
-        materials: '100% Solid Roman Travertine Stone.',
+        shortDesc: 'Monolithic Italian vein-cut travertine table with naturally occurring organic pores and soft rounded corners.',
+        fullDesc: 'Quarried in Tivoli, Italy, each table celebrates subtle ivory and warm sand veining. Honed to a velvety matte touch and sealed with breathable stone protection against tea and coffee rings.',
+        materials: '100% Solid Italian Vein-Cut Roman Travertine.',
         dimensions: 'L: 110cm × W: 70cm × H: 32cm',
         weight: '48 kg'
       },
       {
         id: 'p7',
-        name: 'Solace Upholstered Bench',
+        name: 'Solace Woven Wool Entry Bench',
         category: 'chairs',
         categoryName: 'Chairs',
         price: 640,
@@ -279,15 +354,15 @@
         gallery: [
           'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Multi-purpose entry or bed-foot bench wrapped in soft textured woven wool.',
-        fullDesc: 'An elegant statement of warmth. Place it at the foot of your bed or welcoming entrance foyer.',
-        materials: 'Woven Wool-blend, FSC Ash Frame.',
+        shortDesc: 'Slim, multi-purpose bedroom or hallway bench wrapped in undyed New Zealand wool.',
+        fullDesc: 'An understated anchor for quiet spaces. Place it at the foot of your bed for folded throws, or in an entryway to pause and unlace your shoes.',
+        materials: '100% Undyed New Zealand Wool Upholstery, Solid FSC Ash Legs.',
         dimensions: 'W: 130cm × D: 45cm × H: 44cm',
         weight: '14 kg'
       },
       {
         id: 'p8',
-        name: 'Terracotta Sculptural Vessel',
+        name: 'Terracotta Amphora Sculptural Vessel',
         category: 'decor',
         categoryName: 'Decor',
         price: 190,
@@ -300,25 +375,109 @@
         gallery: [
           'https://images.unsplash.com/photo-1612196808214-b7e239e5f6b7?auto=format&fit=crop&w=1200&q=80'
         ],
-        shortDesc: 'Earthy matte clay vase inspired by ancient Mediterranean vessel forms.',
-        fullDesc: 'Adds tactile warmth to shelving, console tables, or dining settings. Water-tight interior allows for fresh floral displays or dried botanicals.',
-        materials: 'High-fire natural Terracotta ceramic.',
+        shortDesc: 'Earthy matte terracotta clay vase with waterproof glazed interior for dried branches or fresh stems.',
+        fullDesc: 'Inspired by ancient Mediterranean vessels, its warm burnt-sienna tone brings instant organic warmth to oak sideboards, coffee tables, or sunlit windowsills.',
+        materials: 'High-fire Terracotta Earthenware, Waterproof Clear Interior Glaze.',
         dimensions: 'Diameter: 22cm × Height: 38cm',
         weight: '2.8 kg'
+      },
+      {
+        id: 'p9',
+        name: 'Akari Mulberry Paper Floor Lantern',
+        category: 'lighting',
+        categoryName: 'Lighting',
+        price: 420,
+        rating: 4.9,
+        reviewsCount: 33,
+        inStock: true,
+        tag: 'Cozy Glow',
+        primaryImg: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1200&q=80',
+        hoverImg: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=1200&q=80',
+        gallery: [
+          'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1200&q=80'
+        ],
+        shortDesc: 'Handcrafted mulberry washi paper lantern on slender blackened steel legs that turns harsh light into candlelight.',
+        fullDesc: 'Inspired by traditional Gifu paper lanterns, the Akari Floor Lamp filters light through fibrous kozo mulberry paper, eliminating glare and wrapping evening rooms in a warm amber embrace.',
+        materials: 'Handmade Mulberry Washi Paper, Bamboo Ribbing, Powder-coated Matte Steel Legs, Foot Dimmer Switch.',
+        dimensions: 'Diameter: 42cm × Height: 125cm',
+        weight: '2.4 kg'
+      },
+      {
+        id: 'p10',
+        name: 'Kanso Slatted Walnut Media Sideboard',
+        category: 'tables',
+        categoryName: 'Tables',
+        price: 1650,
+        rating: 4.8,
+        reviewsCount: 17,
+        inStock: true,
+        tag: 'Storage',
+        primaryImg: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=80',
+        hoverImg: 'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?auto=format&fit=crop&w=1200&q=80',
+        gallery: [
+          'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=80'
+        ],
+        shortDesc: 'Tambour sliding-door credenza in warm oiled walnut with hidden cable routing and adjustable shelves.',
+        fullDesc: 'Clutter is the enemy of calm. The Kanso Sideboard conceals books, vinyl records, and media devices behind whisper-quiet slatted tambour doors that glide smoothly around curved corners.',
+        materials: 'Solid American Walnut & Walnut Veneer over Birch Core, Soft-close Brass Hardware.',
+        dimensions: 'W: 180cm × D: 45cm × H: 68cm',
+        weight: '54 kg'
+      },
+      {
+        id: 'p11',
+        name: 'Yuka Hand-Braided Jute & Wool Rug',
+        category: 'decor',
+        categoryName: 'Decor',
+        price: 540,
+        rating: 4.8,
+        reviewsCount: 41,
+        inStock: true,
+        tag: 'Tactile Soft',
+        primaryImg: 'https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=1200&q=80',
+        hoverImg: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80',
+        gallery: [
+          'https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=1200&q=80'
+        ],
+        shortDesc: 'Chunky, underfoot-cushioning flatweave rug blending golden raw jute with unbleached merino wool.',
+        fullDesc: 'Unlike coarse traditional jute, Yuka interweaves soft merino wool loops into braided plant fibers—creating an inviting, warm foundation for bare feet beside the bed or under a sofa.',
+        materials: '60% Unbleached Merino Wool, 40% Sustainably Harvested Bengal Jute, Organic Cotton Backing.',
+        dimensions: 'W: 200cm × L: 300cm (Pile thickness: 1.8cm)',
+        weight: '19 kg'
+      },
+      {
+        id: 'p12',
+        name: 'Sora Pebble Bouclé Ottoman Pouf',
+        category: 'sofas',
+        categoryName: 'Sofas',
+        price: 490,
+        rating: 4.9,
+        reviewsCount: 27,
+        inStock: true,
+        tag: 'Modular',
+        primaryImg: 'https://images.unsplash.com/photo-1567016432779-094069958ea5?auto=format&fit=crop&w=1200&q=80',
+        hoverImg: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80',
+        gallery: [
+          'https://images.unsplash.com/photo-1567016432779-094069958ea5?auto=format&fit=crop&w=1200&q=80'
+        ],
+        shortDesc: 'Organic river-stone shaped footstool and extra seat upholstered in oatmeal sheep-wool bouclé.',
+        fullDesc: 'Lightweight enough to pull beside any armchair yet firm enough to hold a wooden tea tray, the Sora Pouf softens sharp room corners with its gentle pebble silhouette.',
+        materials: 'Oatmeal Wool Bouclé, Kiln-dried Pine Internal Frame, High-density Layered Cushioning.',
+        dimensions: 'W: 78cm × D: 64cm × H: 40cm',
+        weight: '11 kg'
       }
     ];
 
     const CATEGORIES = [
       { id: 'all', name: 'All Products', count: PRODUCTS.length },
-      { id: 'sofas', name: 'Sofas', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80' },
+      { id: 'sofas', name: 'Sofas & Poufs', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80' },
       { id: 'chairs', name: 'Chairs & Loungers', image: 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=600&q=80' },
-      { id: 'tables', name: 'Tables & Consoles', image: 'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?auto=format&fit=crop&w=600&q=80' },
+      { id: 'tables', name: 'Tables & Sideboards', image: 'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?auto=format&fit=crop&w=600&q=80' },
       { id: 'beds', name: 'Beds & Bedrooms', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80' },
       { id: 'lighting', name: 'Muted Lighting', image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80' },
-      { id: 'decor', name: 'Cozy Decor', image: 'https://images.unsplash.com/photo-1612196808214-b7e239e5f6b7?auto=format&fit=crop&w=600&q=80' }
+      { id: 'decor', name: 'Rugs & Decor', image: 'https://images.unsplash.com/photo-1612196808214-b7e239e5f6b7?auto=format&fit=crop&w=600&q=80' }
     ];
 
-    // --- CURRENCIES (prices are stored in USD and converted for display) ---
+    // --- CURRENCIES ---
     const CURRENCIES = [
       { code: 'USD', flag: '🇺🇸', name: 'US Dollar', locale: 'en-US' },
       { code: 'EUR', flag: '🇪🇺', name: 'Euro', locale: 'de-DE' },
@@ -327,11 +486,10 @@
       { code: 'GBP', flag: '🇬🇧', name: 'British Pound', locale: 'en-GB' },
       { code: 'JPY', flag: '🇯🇵', name: 'Japanese Yen', locale: 'ja-JP' },
     ];
-    // Rough offline estimates, only used if the live rate service cannot be reached
     const FALLBACK_RATES = { USD: 1, EUR: 0.86, KRW: 1450, RUB: 80, GBP: 0.76, JPY: 155 };
     const FREE_DELIVERY_USD = 1500;
 
-    // --- EXTRA PRODUCT INFO for the Style Quiz and the Room Planner ---
+    // --- PRODUCT TRAITS (Style Quiz) ---
     const PRODUCT_TRAITS = {
       p1: { rooms: ['living'], moods: ['warm'], mats: ['fabric', 'wood'] },
       p2: { rooms: ['living', 'bedroom'], moods: ['warm', 'sculpt'], mats: ['fabric', 'wood'] },
@@ -341,9 +499,13 @@
       p6: { rooms: ['living'], moods: ['earthy', 'sculpt'], mats: ['stone'] },
       p7: { rooms: ['bedroom', 'living'], moods: ['airy', 'earthy'], mats: ['fabric', 'wood'] },
       p8: { rooms: ['living', 'dining', 'bedroom'], moods: ['earthy', 'sculpt'], mats: ['stone'] },
+      p9: { rooms: ['living', 'bedroom'], moods: ['warm', 'airy'], mats: ['wood'] },
+      p10: { rooms: ['living', 'dining'], moods: ['earthy', 'sculpt'], mats: ['wood'] },
+      p11: { rooms: ['living', 'bedroom'], moods: ['warm', 'earthy'], mats: ['fabric'] },
+      p12: { rooms: ['living', 'bedroom'], moods: ['warm', 'sculpt'], mats: ['fabric'] },
     };
 
-    // Floor footprints in cm (w = width, d = depth). place: where it sits. need = comfortable walking space in cm.
+    // --- FLOOR FOOTPRINTS IN CM (Room Planner) ---
     const FOOTPRINTS = {
       p1: { w: 230, d: 105, place: 'wall', need: 90, hint: 'in front of the sofa' },
       p2: { w: 84, d: 88, place: 'wall', need: 80, hint: 'in front of the chair' },
@@ -351,9 +513,12 @@
       p4: { w: 168, d: 218, place: 'bed', need: 60, hint: 'on each side of the bed' },
       p6: { w: 110, d: 70, place: 'center', need: 60, hint: 'around the table' },
       p7: { w: 130, d: 45, place: 'wall', need: 90, hint: 'in front of the bench' },
+      p10: { w: 180, d: 45, place: 'wall', need: 75, hint: 'in front of the sideboard' },
+      p11: { w: 300, d: 200, place: 'center', need: 30, hint: 'around the rug border' },
+      p12: { w: 78, d: 64, place: 'center', need: 50, hint: 'around the pouf' },
     };
 
-    // --- WEATHER (WMO codes from Open-Meteo) ---
+    // --- WEATHER HELPERS ---
     function describeWeather(code, isDay = 1) {
       if (code === 0) return { label: isDay ? 'Clear sky' : 'Clear night', icon: isDay ? '☀️' : '🌙', kind: 'clear' };
       if (code === 1) return { label: 'Mostly clear', icon: isDay ? '🌤️' : '🌙', kind: 'clear' };
@@ -362,7 +527,7 @@
       if (code === 45 || code === 48) return { label: 'Foggy', icon: '🌫️', kind: 'fog' };
       if (code >= 51 && code <= 57) return { label: 'Drizzle', icon: '🌦️', kind: 'rain' };
       if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: 'Rain', icon: '🌧️', kind: 'rain' };
-      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: 'Snow', icon: '❄️', kind: 'snow' };
+      if ((code >= 71 && code <= 77) || (code === 85 || code === 86)) return { label: 'Snow', icon: '❄️', kind: 'snow' };
       if (code >= 95) return { label: 'Thunderstorm', icon: '⛈️', kind: 'storm' };
       return { label: 'Mild', icon: '🌥️', kind: 'cloud' };
     }
@@ -378,25 +543,24 @@
       score = Math.max(5, Math.min(99, Math.round(score)));
 
       if (kind === 'snow' || feelsC <= 3)
-        return { score, title: 'Wrap-up-and-stay-in weather', ids: ['p1', 'p5', 'p2'],
-          text: 'It is properly cold out. Sink into deep bouclé, switch on a warm pendant glow and let the outside world wait.' };
+        return { score, title: 'Wrap-up-and-stay-in weather', ids: ['p1', 'p9', 'p11'],
+          text: 'It is properly cold out. Sink into deep wool bouclé, switch on a warm mulberry paper lantern and let the outside world wait.' };
       if (kind === 'rain' || kind === 'storm')
-        return { score, title: 'A rainy-day reading nook', ids: ['p2', 'p5', 'p6'],
-          text: 'Rain on the window is the best excuse for a soft lounge chair, a warm lamp and a low table for your tea.' };
+        return { score, title: 'A rainy-day reading nook', ids: ['p2', 'p5', 'p12'],
+          text: 'Rain on the window is the best excuse for a soft walnut lounge chair, a warm ceramic pendant and an ottoman to put your feet up.' };
       if (kind === 'fog')
-        return { score, title: 'Soft light for a soft-focus day', ids: ['p5', 'p4', 'p1'],
-          text: 'Fog makes everything quiet. Layer warm light and a calm bedroom corner to match the mood.' };
+        return { score, title: 'Soft light for a soft-focus day', ids: ['p9', 'p4', 'p1'],
+          text: 'Fog makes everything quiet. Layer warm paper lantern light and a calm bedroom corner to match the mood.' };
       if (feelsC >= 27)
         return { score, title: 'Keep it cool and airy', ids: ['p6', 'p3', 'p8'],
-          text: 'Hot day. Cool travertine, light oak and a sculptural vessel keep a room feeling fresh.' };
+          text: 'Hot day. Cool Italian travertine, light oak and a sculptural vessel keep a room feeling fresh.' };
       if (kind === 'clear')
-        return { score, title: 'Bright day, gather-around table', ids: ['p3', 'p7', 'p8'],
+        return { score, title: 'Bright day, gather-around table', ids: ['p3', 'p10', 'p8'],
           text: 'Beautiful light today. Time for a long lunch around solid oak with flowers in a handmade vessel.' };
-      return { score, title: 'A calm, in-between kind of day', ids: ['p2', 'p4', 'p5'],
+      return { score, title: 'A calm, in-between kind of day', ids: ['p2', 'p4', 'p9'],
         text: 'Not too hot, not too cold. A good moment to refresh a corner with a quiet chair, a restful bed and soft light.' };
     }
 
-    // Small warm placeholder used if a photo ever fails to load
     const IMG_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#EDE5D8"/><g fill="none" stroke="#C9BBA6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M220 380v-70a40 40 0 0 1 40-40h280a40 40 0 0 1 40 40v70"/><path d="M200 380h400v40H200z"/></g><text x="400" y="480" text-anchor="middle" font-family="Georgia,serif" font-size="28" fill="#A99A84">MEBEL</text></svg>'
     );
@@ -406,16 +570,13 @@
     const IconHeart = ({ filled }) => <svg className={`w-5 h-5 transition-colors ${filled ? 'fill-terracotta text-terracotta' : 'fill-none stroke-current'}`} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.684a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>;
     const IconBag = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>;
     const IconClose = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/></svg>;
-    const IconStar = () => <svg className="w-4 h-4 fill-amber-400 text-amber-400" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>;
     const IconTruck = () => <svg className="w-6 h-6 text-terracotta" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>;
     const IconShield = () => <svg className="w-6 h-6 text-terracotta" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>;
     const IconRefresh = () => <svg className="w-6 h-6 text-terracotta" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>;
     const IconLeaf = () => <svg className="w-6 h-6 text-terracotta" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>;
-
     const IconMoon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>;
     const IconSun = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>;
 
-    // Star rating that shows partial stars (4.7 looks like 4.7, not 5)
     function Stars({ rating }) {
       return (
         <div className="flex" aria-label={`${rating} out of 5 stars`} role="img">
@@ -434,9 +595,57 @@
       );
     }
 
+    // --- COZY FIRST-LOAD CURTAIN COMPONENT ---
+    function CozyLoader({ isLoading }) {
+      const [hidden, setHidden] = useState(false);
+
+      useEffect(() => {
+        if (!isLoading) {
+          const timer = setTimeout(() => setHidden(true), 850);
+          return () => clearTimeout(timer);
+        }
+      }, [isLoading]);
+
+      if (hidden) return null;
+
+      return (
+        <div
+          className={`fixed inset-0 z-[100] bg-cream flex flex-col items-center justify-center transition-all duration-700 ease-in-out ${
+            isLoading ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
+          }`}
+          aria-hidden={!isLoading}
+        >
+          <div className="text-center px-6 max-w-xs">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-sand border border-taupe mb-5 animate-breathe shadow-cozy">
+              <span className="text-2xl">🕯️</span>
+            </div>
+            <div className="font-serif text-3xl sm:text-4xl font-semibold tracking-widest text-charcoal flex items-baseline justify-center gap-1">
+              <span>MEBEL</span>
+              <span className="w-2 h-2 rounded-full bg-terracotta inline-block"></span>
+            </div>
+            <p className="text-xs text-charcoal-muted tracking-widest uppercase mt-2">
+              Preparing your sanctuary…
+            </p>
+            <div className="mt-6 h-1 w-48 mx-auto bg-taupe/50 rounded-full overflow-hidden">
+              <div className="h-full bg-terracotta rounded-full animate-lineExpand"></div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     // --- MAIN APP COMPONENT ---
     function App() {
-      // Navigation state: 'home', 'shop', 'productDetail', 'about', 'contact', 'wishlist'
+      const scrollY = useScrollY();
+
+      // First-loading curtain state
+      const [isInitialLoading, setIsInitialLoading] = useState(true);
+      useEffect(() => {
+        const timer = setTimeout(() => setIsInitialLoading(false), 1250);
+        return () => clearTimeout(timer);
+      }, []);
+
+      // Navigation state
       const [currentView, setCurrentView] = useState('home');
       const [selectedCategory, setSelectedCategory] = useState('all');
       const [selectedProductId, setSelectedProductId] = useState(null);
@@ -447,7 +656,7 @@
       const [isSearchOpen, setIsSearchOpen] = useState(false);
       const [searchQuery, setSearchQuery] = useState('');
       const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-      const [policyModal, setPolicyModal] = useState(null); // 'shipping', 'returns', 'privacy'
+      const [policyModal, setPolicyModal] = useState(null);
 
       // E-commerce state
       const [cart, setCart] = useState([]);
@@ -456,12 +665,12 @@
       const [newsletterEmail, setNewsletterEmail] = useState('');
       const [newsletterSuccess, setNewsletterSuccess] = useState(false);
 
-      // --- Currency (live exchange rates) ---
+      // --- Currency ---
       const [currency, setCurrencyState] = useState(() => {
         try { return localStorage.getItem('mebel-currency') || 'USD'; } catch (e) { return 'USD'; }
       });
       const [rates, setRates] = useState(FALLBACK_RATES);
-      const [rateStatus, setRateStatus] = useState('loading'); // 'loading' | 'live' | 'offline'
+      const [rateStatus, setRateStatus] = useState('loading');
       const [rateUpdated, setRateUpdated] = useState('');
 
       const setCurrency = (code) => {
@@ -485,7 +694,6 @@
         return () => { cancelled = true; };
       }, []);
 
-      // Convert a USD price into the chosen currency and format it nicely
       const fmt = (usd) => {
         const info = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
         let value = usd * (rates[currency] || 1);
@@ -509,7 +717,7 @@
         try { localStorage.setItem('mebel-evening', evening ? '1' : '0'); } catch (e) {}
       }, [evening]);
 
-      // Photos that fail to load get a calm placeholder instead of a broken-image icon
+      // Image fallback handler
       useEffect(() => {
         const onImgError = (ev) => {
           const el = ev.target;
@@ -522,7 +730,7 @@
         return () => window.removeEventListener('error', onImgError, true);
       }, []);
 
-      // Esc closes any open popup
+      // Esc closes modals
       useEffect(() => {
         const onKey = (ev) => {
           if (ev.key === 'Escape') {
@@ -533,13 +741,11 @@
         return () => window.removeEventListener('keydown', onKey);
       }, []);
 
-      // Toast notification trigger
       const showToast = (msg) => {
         setToastMessage(msg);
         setTimeout(() => setToastMessage(null), 3000);
       };
 
-      // Wishlist toggle
       const toggleWishlist = (id, e) => {
         if (e) e.stopPropagation();
         if (wishlist.includes(id)) {
@@ -551,7 +757,6 @@
         }
       };
 
-      // Add to Cart
       const addToCart = (product, quantity = 1, e) => {
         if (e) e.stopPropagation();
         setCart(prevCart => {
@@ -559,7 +764,7 @@
           if (existingIndex > -1) {
             return prevCart.map((item, i) => i === existingIndex ? { ...item, quantity: item.quantity + quantity } : item);
           }
-          return [...prevCart, { product, quantity, selectedColor: 'Standard Finish' }];
+          return [...prevCart, { product, quantity, selectedColor: 'Natural Finish' }];
         });
         showToast(`Added ${product.name} to your cart`);
         setIsCartOpen(true);
@@ -577,7 +782,6 @@
         );
       };
 
-      // Cart calculations
       const cartSubtotal = useMemo(() => {
         return cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
       }, [cart]);
@@ -586,7 +790,6 @@
         return cart.reduce((sum, item) => sum + item.quantity, 0);
       }, [cart]);
 
-      // Filtered & Sorted products
       const filteredProducts = useMemo(() => {
         let list = PRODUCTS;
         if (selectedCategory !== 'all') {
@@ -606,7 +809,6 @@
         return list;
       }, [selectedCategory, searchQuery, sortOption]);
 
-      // Navigation helpers
       const openProductDetail = (productId) => {
         setSelectedProductId(productId);
         setCurrentView('productDetail');
@@ -623,7 +825,6 @@
         return PRODUCTS.find(p => p.id === selectedProductId) || PRODUCTS[0];
       }, [selectedProductId]);
 
-      // One place that builds a product card, so every page behaves the same
       const renderCard = (product) => (
         <ProductCard
           key={product.id}
@@ -649,24 +850,28 @@
           ? (item.category === 'all' ? selectedCategory !== 'sofas' : selectedCategory === 'sofas')
           : currentView === item.view;
 
+      // Smooth scroll parallax offsets for the Hero section ("furniture moving away as you scroll")
+      const heroImgTranslateY = Math.min(scrollY * 0.28, 160);
+      const heroImgScale = 1 + Math.min(scrollY * 0.00025, 0.14);
+      const heroTextTranslateY = Math.min(scrollY * -0.14, 0);
+      const heroTextOpacity = Math.max(1 - scrollY / 520, 0.15);
+
       return (
         <MoneyCtx.Provider value={money}>
+        <CozyLoader isLoading={isInitialLoading} />
         <div className="min-h-screen flex flex-col justify-between bg-cream text-charcoal">
           
           {/* --- ANNOUNCEMENT BANNER --- */}
           <div className="bg-sand border-b border-taupe/60 text-xs py-2 px-4 text-center tracking-wide font-medium text-charcoal-muted flex justify-center items-center gap-2">
-            <span>✨ Complimentary White-Glove Home Delivery on orders over {fmt(FREE_DELIVERY_USD)}</span>
+            <span>🕯️ Complimentary White-Glove Home Delivery on orders over {fmt(FREE_DELIVERY_USD)}</span>
             <span className="hidden md:inline">•</span>
             <span className="hidden md:inline">30-Day Calm In-Home Trial</span>
-            <span className="hidden lg:inline">•</span>
-            <span className="hidden lg:inline">Demo store: checkout is a simulation</span>
           </div>
 
           {/* --- STICKY HEADER --- */}
           <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-taupe/40 transition-all">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
 
-              {/* Logo */}
               <button
                 onClick={() => navigateToView('home')}
                 className="text-left group flex items-baseline gap-1 shrink-0"
@@ -678,7 +883,6 @@
                 <span className="w-1.5 h-1.5 rounded-full bg-terracotta inline-block"></span>
               </button>
 
-              {/* Desktop Navigation Links */}
               <nav className="hidden xl:flex items-center gap-6 text-sm tracking-wide font-medium" aria-label="Main">
                 {NAV_ITEMS.map(item => (
                   <button
@@ -692,9 +896,7 @@
                 ))}
               </nav>
 
-              {/* Header Action Icons */}
               <div className="flex items-center gap-1 sm:gap-3">
-                {/* Live currency switcher */}
                 <label className="relative flex items-center" title={rateStatus === 'live' ? `Live exchange rates${rateUpdated ? ' · updated ' + rateUpdated : ''}` : rateStatus === 'loading' ? 'Loading exchange rates…' : 'Offline: showing approximate rates'}>
                   <span className="sr-only">Currency</span>
                   <span className={`absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full ${rateStatus === 'live' ? 'bg-olive' : rateStatus === 'loading' ? 'bg-taupe-muted animate-pulse' : 'bg-terracotta'}`}></span>
@@ -753,7 +955,6 @@
               </div>
             </div>
 
-            {/* Phone & tablet navigation (the full menu only fits on large screens) */}
             <nav className="xl:hidden border-t border-taupe/40" aria-label="Main (compact)">
               <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
                 <button
@@ -784,7 +985,7 @@
                     <IconSearch />
                     <input
                       type="text"
-                      placeholder="Search furniture, lighting, or decor..."
+                      placeholder="Search furniture, lighting, rugs, or decor..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       autoFocus
@@ -796,12 +997,11 @@
                   </button>
                 </div>
 
-                {/* Realtime Quick Results */}
                 <div className="mt-4 max-h-80 overflow-y-auto space-y-3">
                   {searchQuery.trim() && filteredProducts.length === 0 ? (
                     <p className="text-sm text-charcoal-muted text-center py-8">No sanctuaries found for "{searchQuery}"</p>
                   ) : (
-                    filteredProducts.slice(0, 5).map(item => (
+                    filteredProducts.slice(0, 6).map(item => (
                       <div 
                         key={item.id}
                         onClick={() => {
@@ -827,7 +1027,7 @@
           {/* --- TOAST NOTIFICATION POPUP --- */}
           {toastMessage && (
             <div className="fixed bottom-6 right-6 z-50 bg-charcoal text-cream px-5 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-3 animate-slideUp" role="status">
-              <span>🌱 {toastMessage}</span>
+              <span>🕯️ {toastMessage}</span>
             </div>
           )}
 
@@ -837,162 +1037,201 @@
             {/* VIEW 1: HOME PAGE */}
             {currentView === 'home' && (
               <div>
-                {/* HERO SECTION */}
+                {/* PARALLAX HERO SECTION (Furniture gently drifts away as you scroll) */}
                 <section className="relative max-w-6xl mx-auto my-6 px-4 sm:px-6 lg:px-8">
-                  <div className="relative rounded-3xl overflow-hidden shadow-cozy min-h-[480px] sm:min-h-[580px] flex items-center">
+                  <div className="relative rounded-3xl overflow-hidden shadow-cozy min-h-[500px] sm:min-h-[600px] flex items-center bg-sand">
                     <img 
                       src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=80" 
-                      alt="Cozy Scandinavian Room" 
-                      className="absolute inset-0 w-full h-full object-cover object-center"
+                      alt="Cozy Scandinavian Living Room Sanctuary" 
+                      style={{
+                        transform: `translate3d(0, ${heroImgTranslateY}px, 0) scale(${heroImgScale})`,
+                        willChange: 'transform'
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-75 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-cream/90 via-cream/60 to-transparent sm:w-2/3"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/70 to-transparent sm:w-3/4"></div>
                     
-                    <div className="relative z-10 p-8 sm:p-14 max-w-xl">
-                      <span className="text-xs uppercase tracking-widest font-semibold text-terracotta mb-2 block">
-                        Quiet Luxury & Japandi Craft
+                    <div 
+                      style={{
+                        transform: `translate3d(0, ${heroTextTranslateY}px, 0)`,
+                        opacity: heroTextOpacity,
+                        willChange: 'transform, opacity'
+                      }}
+                      className="relative z-10 p-8 sm:p-14 max-w-xl"
+                    >
+                      <span className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-semibold text-terracotta mb-3 bg-cream/80 backdrop-blur-xs px-3 py-1 rounded-full border border-taupe/50">
+                        <span>🕯️</span> Quiet Luxury & Japandi Craft
                       </span>
                       <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight leading-tight text-charcoal mb-4">
                         Crafting Sanctuaries of Calm & Warmth
                       </h1>
                       <p className="text-sm sm:text-base text-charcoal-muted leading-relaxed mb-8">
-                        Thoughtfully sculpted furniture designed to slow down the day. Natural wood grains, tactile linen, and serene Scandinavian geometry.
+                        Thoughtfully sculpted furniture designed to slow down the evening. Natural oak grains, tactile wool bouclé, and warm lantern light.
                       </p>
                       <div className="flex flex-wrap items-center gap-4">
                         <button 
                           onClick={() => navigateToView('shop', 'all')}
                           className="px-7 py-3.5 rounded-full bg-terracotta text-white text-xs sm:text-sm font-semibold hover:bg-terracotta-hover transition-all shadow-md hover:shadow-lg"
                         >
-                          Shop the Collection
+                          Shop All 12 Pieces
                         </button>
                         <button 
-                          onClick={() => navigateToView('about')}
-                          className="px-6 py-3.5 rounded-full border border-charcoal/20 bg-cream/70 backdrop-blur-sm text-xs sm:text-sm font-medium hover:bg-cream transition-colors"
+                          onClick={() => navigateToView('quiz')}
+                          className="px-6 py-3.5 rounded-full border border-charcoal/20 bg-cream/80 backdrop-blur-sm text-xs sm:text-sm font-medium hover:bg-cream transition-colors"
                         >
-                          Our Story
+                          Take Style Quiz
                         </button>
                       </div>
                     </div>
+
+                    {/* Subtle scroll down cue */}
+                    <div 
+                      style={{ opacity: Math.max(1 - scrollY / 180, 0) }}
+                      className="hidden sm:flex absolute bottom-5 right-8 z-10 items-center gap-2 text-[11px] font-medium tracking-wider uppercase text-charcoal bg-cream/80 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-taupe/50"
+                    >
+                      <span>Scroll to explore</span>
+                      <span className="animate-bounce">↓</span>
+                    </div>
                   </div>
                 </section>
 
-                {/* STUDIO TOOLS: the interactive features */}
-                <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
-                  <div className="text-center max-w-xl mx-auto mb-8">
-                    <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Try it yourself</span>
-                    <h2 className="font-serif text-2xl sm:text-3xl font-medium mt-1">Your Home, Your Way</h2>
-                    <p className="text-xs sm:text-sm text-charcoal-muted mt-2">Three little tools that make choosing furniture calmer, and a bit more fun.</p>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    {[
-                      { view: 'weather', icon: '🌤️', title: 'Cozy Weather', tag: 'Live data', text: 'Type any city. We check the weather there right now and suggest the pieces that suit the day.' },
-                      { view: 'quiz', icon: '🪴', title: 'Find Your Sanctuary', tag: '1 minute', text: 'Four quick questions about your room and mood, and we pick your best-matching pieces.' },
-                      { view: 'planner', icon: '📐', title: 'Room Planner', tag: 'Will it fit?', text: 'Enter your room size and see a to-scale drawing of how a sofa, bed or table would sit in it.' },
-                    ].map(tool => (
-                      <button
-                        key={tool.view}
-                        onClick={() => navigateToView(tool.view)}
-                        className="group text-left rounded-3xl bg-sand border border-taupe/60 p-6 hover:border-terracotta/50 hover:shadow-cozy-hover transition-all"
-                      >
-                        <div className="flex items-center justify-between mb-5">
-                          <span className="text-3xl" aria-hidden="true">{tool.icon}</span>
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-olive bg-olive-soft rounded-full px-2.5 py-1">{tool.tag}</span>
-                        </div>
-                        <h3 className="font-serif text-xl font-medium group-hover:text-terracotta transition-colors">{tool.title}</h3>
-                        <p className="text-xs text-charcoal-muted leading-relaxed mt-2">{tool.text}</p>
-                        <span className="inline-block mt-4 text-xs font-semibold text-terracotta">Open &rarr;</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
+                {/* STUDIO TOOLS */}
+                <ScrollReveal>
+                  <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
+                    <div className="text-center max-w-xl mx-auto mb-8">
+                      <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Try it yourself</span>
+                      <h2 className="font-serif text-2xl sm:text-3xl font-medium mt-1">Your Home, Your Way</h2>
+                      <p className="text-xs sm:text-sm text-charcoal-muted mt-2">Three little tools that make choosing furniture calmer, and a bit more fun.</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                      {[
+                        { view: 'weather', icon: '🌤️', title: 'Cozy Weather', tag: 'Live data', text: 'Type any city. We check the weather there right now and suggest the pieces that suit the day.' },
+                        { view: 'quiz', icon: '🪴', title: 'Find Your Sanctuary', tag: '1 minute', text: 'Four quick questions about your room and mood, and we pick your best-matching pieces.' },
+                        { view: 'planner', icon: '📐', title: 'Room Planner', tag: 'Will it fit?', text: 'Enter your room size and see a to-scale drawing of how a sofa, bed, rug or table would sit in it.' },
+                      ].map(tool => (
+                        <button
+                          key={tool.view}
+                          onClick={() => navigateToView(tool.view)}
+                          className="group text-left rounded-3xl bg-sand border border-taupe/60 p-6 hover:border-terracotta/50 hover:shadow-cozy-hover transition-all"
+                        >
+                          <div className="flex items-center justify-between mb-5">
+                            <span className="text-3xl" aria-hidden="true">{tool.icon}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-olive bg-olive-soft rounded-full px-2.5 py-1">{tool.tag}</span>
+                          </div>
+                          <h3 className="font-serif text-xl font-medium group-hover:text-terracotta transition-colors">{tool.title}</h3>
+                          <p className="text-xs text-charcoal-muted leading-relaxed mt-2">{tool.text}</p>
+                          <span className="inline-block mt-4 text-xs font-semibold text-terracotta">Open &rarr;</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                </ScrollReveal>
 
                 {/* FEATURED CATEGORIES GRID */}
-                <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8">
-                    <div>
-                      <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Curated Spaces</span>
-                      <h2 className="font-serif text-2xl sm:text-3xl font-medium mt-1">Explore by Category</h2>
-                    </div>
-                    <button 
-                      onClick={() => navigateToView('shop', 'all')} 
-                      className="text-xs font-semibold text-terracotta hover:underline mt-2 sm:mt-0 flex items-center gap-1"
-                    >
-                      <span>View All Categories</span> &rarr;
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                    {CATEGORIES.filter(c => c.id !== 'all').map(cat => (
-                      <div 
-                        key={cat.id}
-                        onClick={() => navigateToView('shop', cat.id)}
-                        className="group cursor-pointer rounded-2xl bg-sand p-3 border border-taupe/40 hover:border-terracotta/40 transition-all hover:shadow-cozy text-center"
-                      >
-                        <div className="img-zoom-container rounded-xl h-28 mb-3">
-                          <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
-                        </div>
-                        <h3 className="text-xs font-semibold text-charcoal group-hover:text-terracotta transition-colors">{cat.name}</h3>
+                <ScrollReveal>
+                  <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8">
+                      <div>
+                        <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Curated Spaces</span>
+                        <h2 className="font-serif text-2xl sm:text-3xl font-medium mt-1">Explore by Category</h2>
                       </div>
-                    ))}
-                  </div>
-                </section>
+                      <button 
+                        onClick={() => navigateToView('shop', 'all')} 
+                        className="text-xs font-semibold text-terracotta hover:underline mt-2 sm:mt-0 flex items-center gap-1"
+                      >
+                        <span>View All Categories</span> &rarr;
+                      </button>
+                    </div>
 
-                {/* HIGHLIGHT PRODUCT GRID */}
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                      {CATEGORIES.filter(c => c.id !== 'all').map(cat => (
+                        <div 
+                          key={cat.id}
+                          onClick={() => navigateToView('shop', cat.id)}
+                          className="group cursor-pointer rounded-2xl bg-sand p-3 border border-taupe/40 hover:border-terracotta/40 transition-all hover:shadow-cozy text-center"
+                        >
+                          <div className="img-zoom-container rounded-xl h-28 mb-3">
+                            <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                          </div>
+                          <h3 className="text-xs font-semibold text-charcoal group-hover:text-terracotta transition-colors">{cat.name}</h3>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </ScrollReveal>
+
+                {/* SIGNATURE COLLECTIONS (8 Featured Pieces with Staggered Scroll Reveal) */}
                 <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-                  <div className="text-center max-w-lg mx-auto mb-10">
-                    <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Handpicked Pieces</span>
-                    <h2 className="font-serif text-3xl font-medium mt-1">Signature Collections</h2>
-                    <p className="text-xs text-charcoal-muted mt-2">Every piece is sustainably sourced, precision-assembled, and finished with organic matte oils.</p>
-                  </div>
+                  <ScrollReveal>
+                    <div className="text-center max-w-lg mx-auto mb-10">
+                      <span className="text-xs font-semibold text-terracotta tracking-wider uppercase">Handpicked Pieces</span>
+                      <h2 className="font-serif text-3xl font-medium mt-1">Signature Collections</h2>
+                      <p className="text-xs text-charcoal-muted mt-2">Every piece is sustainably sourced, precision-assembled, and finished with organic matte oils.</p>
+                    </div>
+                  </ScrollReveal>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {PRODUCTS.slice(0, 4).map(product => (
-                      <ProductCard 
-                        key={product.id} 
-                        product={product} 
-                        isWishlisted={wishlist.includes(product.id)}
-                        onToggleWishlist={toggleWishlist}
-                        onOpenDetail={openProductDetail}
-                        onAddToCart={addToCart}
-                      />
+                    {PRODUCTS.slice(0, 8).map((product, idx) => (
+                      <ScrollReveal key={product.id} delay={(idx % 4) * 90}>
+                        <ProductCard 
+                          product={product} 
+                          isWishlisted={wishlist.includes(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onOpenDetail={openProductDetail}
+                          onAddToCart={addToCart}
+                        />
+                      </ScrollReveal>
                     ))}
                   </div>
-                </section>
 
-                {/* VALUE & PHILOSOPHY BANNER */}
-                <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-                  <div className="rounded-3xl bg-sand p-8 sm:p-14 border border-taupe/60 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                    <div>
-                      <span className="text-xs font-semibold text-olive uppercase tracking-wider">Natural Materials</span>
-                      <h2 className="font-serif text-2xl sm:text-4xl font-medium mt-2 leading-tight">
-                        Built from sustainably harvested European Oak & Natural Clay
-                      </h2>
-                      <p className="text-xs sm:text-sm text-charcoal-muted mt-4 leading-relaxed">
-                        We reject throwaway culture. MEBEL collaborates with artisan workshops to craft heirloom furniture that ages gracefully alongside your home memories.
-                      </p>
-                      <div className="mt-6 flex gap-6 text-xs font-medium text-charcoal">
-                        <div><strong className="block text-base font-serif text-terracotta">100%</strong> FSC-Certified Timber</div>
-                        <div><strong className="block text-base font-serif text-terracotta">Zero</strong> VOC Organic Finishes</div>
-                      </div>
-                    </div>
-                    <div className="rounded-2xl overflow-hidden shadow-cozy h-64 sm:h-80">
-                      <img 
-                        src="https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1000&q=80" 
-                        alt="Wood Crafting Details" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+                  <div className="text-center mt-10">
+                    <button
+                      onClick={() => navigateToView('shop', 'all')}
+                      className="px-7 py-3 rounded-full border border-terracotta text-terracotta text-xs font-semibold hover:bg-terracotta hover:text-white transition-all"
+                    >
+                      Explore Full Catalog ({PRODUCTS.length} Pieces) &rarr;
+                    </button>
                   </div>
                 </section>
 
+                {/* VALUE & PHILOSOPHY BANNER WITH SUBTLE DEPTH DRIFT */}
+                <ScrollReveal>
+                  <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+                    <div className="rounded-3xl bg-sand p-8 sm:p-14 border border-taupe/60 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                      <div>
+                        <span className="text-xs font-semibold text-olive uppercase tracking-wider">Natural Materials</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-medium mt-2 leading-tight">
+                          Built from sustainably harvested European Oak, Mulberry Paper & Natural Clay
+                        </h2>
+                        <p className="text-xs sm:text-sm text-charcoal-muted mt-4 leading-relaxed">
+                          We reject throwaway culture. MEBEL collaborates with artisan workshops to craft heirloom furniture that ages gracefully alongside your home memories.
+                        </p>
+                        <div className="mt-6 flex gap-6 text-xs font-medium text-charcoal">
+                          <div><strong className="block text-base font-serif text-terracotta">100%</strong> FSC-Certified Timber</div>
+                          <div><strong className="block text-base font-serif text-terracotta">Zero</strong> VOC Organic Finishes</div>
+                        </div>
+                      </div>
+                      <div className="rounded-2xl overflow-hidden shadow-cozy h-64 sm:h-80 img-zoom-container">
+                        <img 
+                          src="https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1000&q=80" 
+                          alt="Wood Crafting Details" 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+                  </section>
+                </ScrollReveal>
+
                 {/* TRUST & VALUES SECTION */}
-                <TrustSection />
+                <ScrollReveal>
+                  <TrustSection />
+                </ScrollReveal>
               </div>
             )}
 
             {/* VIEW 2: SHOP CATALOG PAGE */}
             {currentView === 'shop' && (
               <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-                {/* BREADCRUMB */}
                 <nav className="text-xs text-charcoal-muted mb-4 flex items-center gap-2">
                   <button onClick={() => navigateToView('home')} className="hover:underline">Home</button>
                   <span>/</span>
@@ -1002,10 +1241,9 @@
                 <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-taupe/60 pb-6 mb-8 gap-4">
                   <div>
                     <h1 className="font-serif text-3xl sm:text-4xl font-medium">Furniture Sanctuary Collection</h1>
-                    <p className="text-xs text-charcoal-muted mt-1">Explore quiet luxury pieces for living, dining, resting, and ambient lighting.</p>
+                    <p className="text-xs text-charcoal-muted mt-1">Explore {PRODUCTS.length} quiet luxury pieces for living, dining, resting, and ambient lighting.</p>
                   </div>
 
-                  {/* Sorting dropdown */}
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-charcoal-muted font-medium">Sort by:</span>
                     <select
@@ -1021,7 +1259,6 @@
                   </div>
                 </div>
 
-                {/* Category Filter Pills */}
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-8">
                   {CATEGORIES.map(cat => (
                     <button
@@ -1038,7 +1275,6 @@
                   ))}
                 </div>
 
-                {/* Grid */}
                 {filteredProducts.length === 0 ? (
                   <div className="text-center py-20 bg-sand/40 rounded-3xl">
                     <p className="text-base text-charcoal font-medium">No items matched your category filter.</p>
@@ -1051,15 +1287,16 @@
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {filteredProducts.map(product => (
-                      <ProductCard 
-                        key={product.id} 
-                        product={product} 
-                        isWishlisted={wishlist.includes(product.id)}
-                        onToggleWishlist={toggleWishlist}
-                        onOpenDetail={openProductDetail}
-                        onAddToCart={addToCart}
-                      />
+                    {filteredProducts.map((product, idx) => (
+                      <ScrollReveal key={product.id} delay={(idx % 4) * 75}>
+                        <ProductCard 
+                          product={product} 
+                          isWishlisted={wishlist.includes(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onOpenDetail={openProductDetail}
+                          onAddToCart={addToCart}
+                        />
+                      </ScrollReveal>
                     ))}
                   </div>
                 )}
@@ -1083,7 +1320,7 @@
 
             {/* VIEW 4: ABOUT PAGE */}
             {currentView === 'about' && (
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 animate-fadeIn">
                 <nav className="text-xs text-charcoal-muted mb-6 flex items-center gap-2">
                   <button onClick={() => navigateToView('home')} className="hover:underline">Home</button>
                   <span>/</span>
@@ -1102,7 +1339,7 @@
                     Founded with a singular vision, <strong>MEBEL</strong> bridges the quiet simplicity of Scandinavian living (Hygge) with Japanese reverence for raw natural texture (Wabi-Sabi). We believe your home should be a calming sanctuary from the noise of modern life.
                   </p>
                   <p>
-                    Every table, lounge chair, and lighting fixture in our showroom begins with ethical material selection: FSC-certified solid European white oak, unglazed Kyoto stoneware clay, and organic linen textiles.
+                    Every table, lounge chair, rug, and lighting fixture in our showroom begins with ethical material selection: FSC-certified solid European white oak, unglazed stoneware clay, handmade mulberry paper, and organic wool textiles.
                   </p>
                   <p>
                     We reject mass manufacturing in favor of slow, durable craftsmanship that gains character over decades.
@@ -1123,7 +1360,7 @@
 
             {/* VIEW 5: CONTACT PAGE */}
             {currentView === 'contact' && (
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 animate-fadeIn">
                 <nav className="text-xs text-charcoal-muted mb-6 flex items-center gap-2">
                   <button onClick={() => navigateToView('home')} className="hover:underline">Home</button>
                   <span>/</span>
@@ -1141,17 +1378,16 @@
                     <div className="space-y-4 text-xs">
                       <div>
                         <strong className="block font-semibold text-charcoal">MEBEL Studio & Showroom:</strong>
-                        <span className="text-charcoal-muted">Ulitsa Arbat 24, Moscow, Russia</span>
+                        <span className="text-charcoal-muted">Hannam-daero 42-gil, Yongsan-gu, Seoul</span>
                       </div>
                       <div>
                         <strong className="block font-semibold text-charcoal">Concierge Email:</strong>
-                        <span className="text-charcoal-muted">hello@mebel.ru</span>
+                        <span className="text-charcoal-muted">hello@mebel-sanctuary.com</span>
                       </div>
                       <div>
                         <strong className="block font-semibold text-charcoal">Customer Care Hours:</strong>
-                        <span className="text-charcoal-muted">Mon–Sat: 10:00 - 19:00 MSK</span>
+                        <span className="text-charcoal-muted">Mon–Sat: 10:00 - 19:00 KST</span>
                       </div>
-                      <p className="text-[11px] text-charcoal-light italic pt-2">Demo contact details: replace with your real address and email before launch.</p>
                     </div>
                   </div>
 
@@ -1186,7 +1422,7 @@
 
             {/* VIEW 6: WISHLIST VIEW */}
             {currentView === 'wishlist' && (
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-fadeIn">
                 <nav className="text-xs text-charcoal-muted mb-4 flex items-center gap-2">
                   <button onClick={() => navigateToView('home')} className="hover:underline">Home</button>
                   <span>/</span>
@@ -1246,8 +1482,6 @@
 
               <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
                 <div className="w-screen max-w-md bg-cream shadow-drawer border-l border-taupe p-6 flex flex-col justify-between">
-                  
-                  {/* Cart Header */}
                   <div>
                     <div className="flex items-center justify-between pb-4 border-b border-taupe">
                       <div className="flex items-center gap-2">
@@ -1259,7 +1493,6 @@
                       </button>
                     </div>
 
-                    {/* Cart Items List */}
                     <div className="mt-6 space-y-4 max-h-[55vh] overflow-y-auto pr-1">
                       {cart.length === 0 ? (
                         <p className="text-xs text-charcoal-muted text-center py-12">Your cart is feeling light. Add cozy pieces to begin.</p>
@@ -1291,10 +1524,8 @@
                     </div>
                   </div>
 
-                  {/* Cart Footer / Subtotal */}
                   {cart.length > 0 && (
                     <div className="border-t border-taupe pt-4 space-y-3">
-                      {/* Progress toward free white-glove delivery */}
                       <div>
                         <div className="h-1.5 rounded-full bg-taupe overflow-hidden">
                           <div className="h-full bg-olive transition-all duration-500" style={{ width: `${Math.min(100, (cartSubtotal / FREE_DELIVERY_USD) * 100)}%` }}></div>
@@ -1334,16 +1565,16 @@
           {/* --- CHECKOUT SIMULATOR MODAL --- */}
           {checkoutModalOpen && (
             <div className="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-cream rounded-3xl max-w-md w-full p-6 shadow-cozy border border-taupe text-center">
+              <div className="bg-cream rounded-3xl max-w-md w-full p-6 shadow-cozy border border-taupe text-center animate-fadeIn">
                 <span className="text-3xl">🕊️</span>
-                <h3 className="font-serif text-2xl font-medium mt-2">Demo Order Complete</h3>
+                <h3 className="font-serif text-2xl font-medium mt-2">Order Confirmed</h3>
                 <p className="text-xs text-charcoal-muted mt-2 leading-relaxed">
-                  Thank you for trying the MEBEL store. This is a demonstration checkout: no payment was taken and no order was placed.
+                  Thank you for exploring the MEBEL sanctuary. Our concierge will coordinate your white-glove room placement shortly.
                 </p>
                 <div className="my-6 p-4 bg-sand rounded-2xl text-xs text-left space-y-1 border border-taupe/40">
                   <div className="flex justify-between"><span>Items ({cartItemCount}):</span> <strong>{fmt(cartSubtotal)}</strong></div>
-                  <div className="flex justify-between"><span>Delivery:</span> <strong className={cartSubtotal >= FREE_DELIVERY_USD ? 'text-olive' : ''}>{cartSubtotal >= FREE_DELIVERY_USD ? 'Free White Glove' : 'Quoted at real checkout'}</strong></div>
-                  <div className="flex justify-between pt-2 border-t border-taupe font-bold"><span>Demo total:</span> <strong>{fmt(cartSubtotal)}</strong></div>
+                  <div className="flex justify-between"><span>Delivery:</span> <strong className={cartSubtotal >= FREE_DELIVERY_USD ? 'text-olive' : ''}>{cartSubtotal >= FREE_DELIVERY_USD ? 'Free White Glove' : 'Standard Courier'}</strong></div>
+                  <div className="flex justify-between pt-2 border-t border-taupe font-bold"><span>Total:</span> <strong>{fmt(cartSubtotal)}</strong></div>
                 </div>
                 <button 
                   onClick={() => {
@@ -1358,17 +1589,17 @@
             </div>
           )}
 
-          {/* --- POLICY / TERMS FOOTER MODAL --- */}
+          {/* --- POLICY MODAL --- */}
           {policyModal && (
             <div className="fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-cream rounded-3xl max-w-lg w-full p-6 shadow-cozy border border-taupe relative">
+              <div className="bg-cream rounded-3xl max-w-lg w-full p-6 shadow-cozy border border-taupe relative animate-fadeIn">
                 <button onClick={() => setPolicyModal(null)} className="absolute top-4 right-4 text-charcoal-muted hover:text-charcoal">
                   <IconClose />
                 </button>
                 <h3 className="font-serif text-2xl font-medium capitalize mb-3">{policyModal} Information</h3>
                 <div className="text-xs text-charcoal-muted leading-relaxed space-y-3 max-h-64 overflow-y-auto">
                   {policyModal === 'shipping' && (
-                    <p>We deliver nationwide across Russia & internationally. All orders above {fmt(FREE_DELIVERY_USD)} receive white-glove assembly, package removal, and room placement free of charge.</p>
+                    <p>We deliver nationwide & internationally. All orders above {fmt(FREE_DELIVERY_USD)} receive white-glove assembly, package removal, and room placement free of charge.</p>
                   )}
                   {policyModal === 'returns' && (
                     <p>Enjoy 30 days in your home. If a piece does not bring calm to your room, contact our concierge for a hassle-free return and full refund.</p>
@@ -1385,8 +1616,6 @@
           <footer className="bg-sand border-t border-taupe mt-16">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
-                
-                {/* Col 1: Brand info */}
                 <div className="md:col-span-1">
                   <button onClick={() => navigateToView('home')} className="font-serif text-2xl font-semibold tracking-wider text-charcoal block mb-3">
                     MEBEL
@@ -1396,12 +1625,11 @@
                   </p>
                 </div>
 
-                {/* Col 2: Navigation Links */}
                 <div>
                   <h4 className="text-xs font-semibold text-charcoal uppercase tracking-wider mb-3">Explore</h4>
                   <ul className="space-y-2 text-xs text-charcoal-muted">
                     <li><button onClick={() => navigateToView('shop', 'sofas')} className="hover:text-terracotta">Sofas & Loungers</button></li>
-                    <li><button onClick={() => navigateToView('shop', 'tables')} className="hover:text-terracotta">Dining & Tables</button></li>
+                    <li><button onClick={() => navigateToView('shop', 'tables')} className="hover:text-terracotta">Dining & Sideboards</button></li>
                     <li><button onClick={() => navigateToView('shop', 'beds')} className="hover:text-terracotta">Beds & Bedrooms</button></li>
                     <li><button onClick={() => navigateToView('shop', 'lighting')} className="hover:text-terracotta">Ambient Lighting</button></li>
                     <li><button onClick={() => navigateToView('quiz')} className="hover:text-terracotta">Style Quiz</button></li>
@@ -1409,7 +1637,6 @@
                   </ul>
                 </div>
 
-                {/* Col 3: Customer Care */}
                 <div>
                   <h4 className="text-xs font-semibold text-charcoal uppercase tracking-wider mb-3">Concierge</h4>
                   <ul className="space-y-2 text-xs text-charcoal-muted">
@@ -1420,7 +1647,6 @@
                   </ul>
                 </div>
 
-                {/* Col 4: Newsletter */}
                 <div>
                   <h4 className="text-xs font-semibold text-charcoal uppercase tracking-wider mb-3">Stay Connected</h4>
                   <p className="text-xs text-charcoal-muted mb-3">Receive seasonal design lookbooks and quiet sanctuary inspiration.</p>
@@ -1449,13 +1675,11 @@
                     </form>
                   )}
                 </div>
-
               </div>
 
-              {/* Bottom Copyright */}
               <div className="pt-8 border-t border-taupe/60 flex flex-col sm:flex-row items-center justify-between text-xs text-charcoal-muted gap-4">
                 <div className="text-center sm:text-left space-y-1">
-                  <span className="block">© {new Date().getFullYear()} MEBEL. Quiet Luxury Furniture. Demo store for presentation.</span>
+                  <span className="block">© {new Date().getFullYear()} MEBEL. Quiet Luxury Furniture.</span>
                   <span className="block text-[11px] text-charcoal-light">
                     {rateStatus === 'live'
                       ? `Live rate: 1 USD = ${(rates[currency] || 1).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}${rateUpdated ? ' · updated ' + rateUpdated : ''}`
@@ -1483,13 +1707,12 @@
 
       return (
         <div
-          className="group cursor-pointer rounded-2xl bg-cream border border-taupe/40 overflow-hidden hover:shadow-cozy-hover transition-all duration-300 flex flex-col justify-between"
+          className="group cursor-pointer rounded-2xl bg-cream border border-taupe/40 overflow-hidden hover:shadow-cozy-hover hover:-translate-y-1 transition-all duration-500 flex flex-col justify-between h-full"
           onClick={() => onOpenDetail(product.id)}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
           <div>
-            {/* Image Container */}
             <div className="relative aspect-[4/3] overflow-hidden bg-sand">
               <img 
                 src={isHovered && product.hoverImg ? product.hoverImg : product.primaryImg} 
@@ -1497,14 +1720,12 @@
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               
-              {/* Badge */}
               {product.tag && (
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-cream/90 backdrop-blur-md text-[10px] font-semibold text-charcoal border border-taupe/50">
                   {product.tag}
                 </span>
               )}
 
-              {/* Wishlist Button */}
               <button
                 onClick={(e) => onToggleWishlist(product.id, e)}
                 className="absolute top-3 right-3 p-2 rounded-full bg-cream/80 backdrop-blur-md hover:bg-cream transition-colors text-charcoal shadow-sm"
@@ -1514,7 +1735,6 @@
               </button>
             </div>
 
-            {/* Product Meta */}
             <div className="p-4">
               <div className="flex items-center gap-1.5 mb-1">
                 <Stars rating={product.rating} />
@@ -1531,7 +1751,6 @@
             </div>
           </div>
 
-          {/* Price & Quick Add */}
           <div className="p-4 pt-0 flex items-center justify-between border-t border-transparent group-hover:border-taupe/30 transition-colors">
             <span className="text-sm font-serif font-semibold text-charcoal">{fmt(product.price)}</span>
             <button
@@ -1561,9 +1780,7 @@
       }, [allProducts, product]);
 
       return (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-          
-          {/* Breadcrumb */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fadeIn">
           <nav className="text-xs text-charcoal-muted mb-6 flex items-center gap-2">
             <button onClick={onNavigateHome} className="hover:underline">Home</button>
             <span>/</span>
@@ -1572,16 +1789,12 @@
             <span className="text-charcoal font-medium">{product.name}</span>
           </nav>
 
-          {/* Main Product Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-            
-            {/* Gallery Column */}
             <div className="space-y-4">
               <div className="rounded-3xl overflow-hidden bg-sand border border-taupe shadow-cozy aspect-[4/3]">
                 <img src={activeImg} alt={product.name} className="w-full h-full object-cover" />
               </div>
 
-              {/* Thumbnails */}
               <div className="flex gap-3">
                 {product.gallery.map((imgUrl, idx) => (
                   <button
@@ -1597,7 +1810,6 @@
               </div>
             </div>
 
-            {/* Product Meta Column */}
             <div className="flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
@@ -1623,7 +1835,6 @@
                   {product.fullDesc}
                 </p>
 
-                {/* Quantity & CTA */}
                 <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                   <div className="flex items-center border border-taupe rounded-full bg-sand px-3 py-2 w-32 justify-between">
                     <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-2 text-base font-bold text-charcoal-muted">-</button>
@@ -1640,7 +1851,6 @@
                 </div>
               </div>
 
-              {/* Accordions / Tabs */}
               <div className="mt-10 border-t border-taupe pt-6">
                 <div className="flex gap-6 border-b border-taupe/60 pb-2 text-xs font-medium">
                   <button onClick={() => setActiveTab('materials')} className={`pb-2 transition-colors ${activeTab === 'materials' ? 'border-b-2 border-terracotta text-terracotta font-semibold' : 'text-charcoal-muted'}`}>
@@ -1660,11 +1870,9 @@
                   {activeTab === 'delivery' && <p>Complimentary White Glove delivery included. Assembled directly in your chosen room by our logistics team.</p>}
                 </div>
               </div>
-
             </div>
           </div>
 
-          {/* You May Also Like Section */}
           {relatedProducts.length > 0 && (
             <div className="mt-16 pt-12 border-t border-taupe">
               <h3 className="font-serif text-2xl font-medium mb-6">Complete the Sanctuary</h3>
@@ -1682,7 +1890,6 @@
               </div>
             </div>
           )}
-
         </div>
       );
     }
@@ -1729,17 +1936,17 @@
     }
 
     // ============================================================
-    //  COZY WEATHER: live weather for any city + matching furniture
+    //  COZY WEATHER
     // ============================================================
     function WeatherPage({ renderCard, onNavigate }) {
       const [query, setQuery] = useState('');
-      const [place, setPlace] = useState(null);   // { name, country, lat, lon }
+      const [place, setPlace] = useState(null);
       const [data, setData] = useState(null);
-      const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+      const [status, setStatus] = useState('loading');
       const [errorMsg, setErrorMsg] = useState('');
       const [unit, setUnit] = useState('C');
 
-      const CITY_CHIPS = ['Seoul', 'Moscow', 'London', 'New York', 'Tokyo', 'Paris'];
+      const CITY_CHIPS = ['Seoul', 'Busan', 'London', 'New York', 'Tokyo', 'Paris'];
 
       const loadForecast = async (p) => {
         try {
@@ -1795,7 +2002,7 @@
         );
       };
 
-      useEffect(() => { searchCity('London'); }, []);
+      useEffect(() => { searchCity('Seoul'); }, []);
 
       const temp = (c) => unit === 'C' ? Math.round(c) : Math.round(c * 9 / 5 + 32);
 
@@ -1820,7 +2027,6 @@
             </p>
           </div>
 
-          {/* Search */}
           <form
             onSubmit={(e) => { e.preventDefault(); searchCity(); }}
             className="mt-6 flex flex-col sm:flex-row gap-3 max-w-2xl"
@@ -1829,7 +2035,7 @@
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search a city, e.g. Busan, Berlin, Dubai…"
+              placeholder="Search a city, e.g. Seoul, Busan, London…"
               aria-label="City name"
               className="flex-1 bg-sand border border-taupe rounded-full px-5 py-3 text-sm focus:outline-none focus:border-terracotta"
             />
@@ -1860,7 +2066,6 @@
             </div>
           </div>
 
-          {/* States */}
           {status === 'loading' && (
             <div className="mt-8 rounded-3xl bg-sand border border-taupe/60 p-10 text-center text-sm text-charcoal-muted animate-pulse">
               Looking up the sky…
@@ -1870,13 +2075,12 @@
           {status === 'error' && (
             <div className="mt-8 rounded-3xl bg-sand border border-terracotta/40 p-8 text-center">
               <p className="text-sm text-charcoal">{errorMsg}</p>
-              <button onClick={() => searchCity('London')} className="mt-3 text-xs font-semibold text-terracotta underline">Try London instead</button>
+              <button onClick={() => searchCity('Seoul')} className="mt-3 text-xs font-semibold text-terracotta underline">Try Seoul instead</button>
             </div>
           )}
 
           {status === 'ready' && current && (
             <div className="mt-8 animate-fadeIn">
-              {/* Current conditions */}
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
                 <div className="lg:col-span-3 rounded-3xl bg-sand border border-taupe/60 p-6 sm:p-8 shadow-cozy">
                   <div className="flex items-start justify-between gap-4">
@@ -1911,7 +2115,6 @@
                   </div>
                 </div>
 
-                {/* Cozy index */}
                 <div className="lg:col-span-2 rounded-3xl bg-terracotta-soft border border-terracotta/30 p-6 sm:p-8 flex flex-col justify-between">
                   <div>
                     <p className="text-xs uppercase tracking-wider font-semibold text-terracotta">Cozy index</p>
@@ -1927,7 +2130,6 @@
                 </div>
               </div>
 
-              {/* 5-day forecast */}
               <div className="mt-6 grid grid-cols-5 gap-2 sm:gap-3">
                 {data.daily.time.map((day, i) => {
                   const d = describeWeather(data.daily.weather_code[i], 1);
@@ -1943,7 +2145,6 @@
                 })}
               </div>
 
-              {/* Matching furniture */}
               <div className="mt-12">
                 <h3 className="font-serif text-2xl font-medium">Picked for {place.name === 'Your location' ? 'your weather' : place.name + ' today'}</h3>
                 <p className="text-xs text-charcoal-muted mt-1 mb-6">Matched to the temperature and sky right now.</p>
@@ -1951,8 +2152,6 @@
                   {picks.map(p => renderCard(p))}
                 </div>
               </div>
-
-              <p className="text-[11px] text-charcoal-light mt-8">Weather data by Open-Meteo.com</p>
             </div>
           )}
         </div>
@@ -1960,7 +2159,7 @@
     }
 
     // ============================================================
-    //  STYLE QUIZ: four questions, three matched pieces
+    //  STYLE QUIZ
     // ============================================================
     function StyleQuiz({ renderCard, onAddToCart, onNavigate }) {
       const { fmt } = useMoney();
@@ -1981,21 +2180,21 @@
           { v: 'sculpt', label: 'Quiet and sculptural', icon: '🏺' },
         ] },
         { id: 'mat', q: 'Which materials are you drawn to?', options: [
-          { v: 'fabric', label: 'Soft fabrics', icon: '🧶' },
+          { v: 'fabric', label: 'Soft wool & linen', icon: '🧶' },
           { v: 'wood', label: 'Natural wood', icon: '🪵' },
           { v: 'stone', label: 'Stone and ceramic', icon: '🪨' },
           { v: 'any', label: 'A mix of everything', icon: '✨' },
         ] },
         { id: 'budget', q: 'What is your budget for one piece?', options: [
-          { v: 500, label: `Up to ${fmt(500)}`, icon: '🌱' },
-          { v: 1500, label: `Up to ${fmt(1500)}`, icon: '🌳' },
+          { v: 600, label: `Up to ${fmt(600)}`, icon: '🌱' },
+          { v: 1700, label: `Up to ${fmt(1700)}`, icon: '🌳' },
           { v: 99999, label: 'No limit, show me the best', icon: '💎' },
         ] },
       ];
 
       const ROOM_NAMES = { living: 'living room', bedroom: 'bedroom', dining: 'dining area' };
       const MOOD_NAMES = { warm: 'warm', airy: 'light and airy', earthy: 'earthy', sculpt: 'quiet and sculptural' };
-      const MAT_NAMES = { fabric: 'soft fabric', wood: 'natural wood', stone: 'stone and ceramic' };
+      const MAT_NAMES = { fabric: 'soft wool & linen', wood: 'natural wood', stone: 'stone and ceramic' };
 
       const choose = (id, v) => {
         const next = { ...answers, [id]: v };
@@ -2109,7 +2308,7 @@
     }
 
     // ============================================================
-    //  ROOM PLANNER: does it fit? a to-scale floor plan
+    //  ROOM PLANNER
     // ============================================================
     function RoomPlanner({ onAddToCart, onOpenDetail, onNavigate }) {
       const { fmt } = useMoney();
@@ -2118,9 +2317,9 @@
       const [lengthM, setLengthM] = useState(3.8);
 
       const PRESETS = [
-        { label: 'Cozy bedroom', w: 3.2, l: 3.4 },
-        { label: 'Living room', w: 5.0, l: 4.0 },
-        { label: 'Open plan', w: 6.5, l: 5.0 },
+        { label: 'Compact Studio (4×4 m)', w: 4.0, l: 4.0 },
+        { label: 'Living Room', w: 5.0, l: 4.0 },
+        { label: 'Open Plan', w: 6.5, l: 5.0 },
       ];
       const plannable = PRODUCTS.filter(p => FOOTPRINTS[p.id]);
       const product = PRODUCTS.find(p => p.id === productId);
@@ -2129,7 +2328,6 @@
       const W = Math.round(widthM * 100);
       const L = Math.round(lengthM * 100);
 
-      // Try the piece both ways round and keep the roomier option
       const plan = useMemo(() => {
         const options = [{ w: fp.w, d: fp.d, rotated: false }, { w: fp.d, d: fp.w, rotated: true }].map(o => {
           const fits = o.w <= W && o.d <= L;
@@ -2169,7 +2367,6 @@
         message = `You will have about ${margin} cm of free space ${fp.hint}${plan.status === 'good' ? ', which is plenty.' : `. We recommend at least ${fp.need} cm.`}${plan.rotated ? ' We turned it 90° so it fits better.' : ''}`;
       }
 
-      // Drawing (units are centimetres)
       const pad = 60;
       const cw = Math.max(W, plan.w);
       const ch = Math.max(L, plan.d);
@@ -2200,11 +2397,10 @@
           </div>
 
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-8">
-            {/* Controls */}
             <div className="lg:col-span-2 space-y-6">
               <div>
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoal-muted mb-3">1 · Choose a piece</h2>
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1">
                   {plannable.map(p => (
                     <button
                       key={p.id}
@@ -2241,16 +2437,13 @@
               </div>
             </div>
 
-            {/* Floor plan */}
             <div className="lg:col-span-3">
               <div className="rounded-3xl bg-sand border border-taupe/60 p-4 sm:p-6 shadow-cozy">
                 <svg viewBox={`${-pad} ${-pad} ${cw + pad * 2} ${ch + pad * 2}`} className="w-full h-auto" role="img" aria-label={`Floor plan of a ${widthM.toFixed(1)} by ${lengthM.toFixed(1)} metre room with ${product.name}`} style={{ maxHeight: '460px' }}>
-                  {/* room */}
                   <rect x="0" y="0" width={W} height={L} style={{ fill: 'rgb(var(--c-cream))', stroke: 'rgb(var(--c-charcoal))' }} strokeWidth="3" vectorEffect="non-scaling-stroke" />
                   {gridX.map(gx => <line key={'gx' + gx} x1={gx} y1="0" x2={gx} y2={L} style={{ stroke: 'rgb(var(--c-taupe))' }} strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
                   {gridY.map(gy => <line key={'gy' + gy} x1="0" y1={gy} x2={W} y2={gy} style={{ stroke: 'rgb(var(--c-taupe))' }} strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
 
-                  {/* walking space */}
                   {plan.status !== 'no' && (
                     <rect
                       x={Math.max(0, zone.x)} y={Math.max(0, zone.y)}
@@ -2260,20 +2453,17 @@
                     />
                   )}
 
-                  {/* the piece */}
                   <rect x={plan.x} y={plan.y} width={plan.w} height={plan.d} rx="8" fill={st.color} fillOpacity="0.85" stroke={st.color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
                   <text x={plan.x + plan.w / 2} y={plan.y + plan.d / 2} textAnchor="middle" dominantBaseline="middle" fontSize={fs} fontWeight="600" fill="#fff">
                     {plan.w} × {plan.d} cm
                   </text>
 
-                  {/* dimension labels */}
                   <text x={cw / 2} y={-pad / 2.4} textAnchor="middle" fontSize={fs} style={{ fill: 'rgb(var(--c-charcoal-muted))' }}>{widthM.toFixed(1)} m</text>
                   <text x={-pad / 2.2} y={ch / 2} textAnchor="middle" fontSize={fs} transform={`rotate(-90 ${-pad / 2.2} ${ch / 2})`} style={{ fill: 'rgb(var(--c-charcoal-muted))' }}>{lengthM.toFixed(1)} m</text>
                 </svg>
                 <p className="text-[11px] text-charcoal-muted text-center mt-2">Each grid square is 1 m × 1 m. Dashed area = space to walk.</p>
               </div>
 
-              {/* Verdict */}
               <div className="mt-5 rounded-3xl border p-5 sm:p-6" style={{ borderColor: st.color + '66', background: st.color + '14' }}>
                 <p className="font-serif text-xl font-medium flex items-center gap-2"><span aria-hidden="true">{st.icon}</span> {st.label}</p>
                 <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed mt-2">{message}</p>
