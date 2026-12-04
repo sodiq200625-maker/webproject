@@ -27,8 +27,8 @@ assert.equal(isEightDigitId('123456789'), false);
 assert.equal(areCommentsValid('x'.repeat(300)), true);
 assert.equal(areCommentsValid('x'.repeat(301)), false);
 
-const identity = { name: 'Ruziboy', email: 'ruziboy@example.edu' };
-const account = { username: 'ruziboy_13', password: '12345678', confirm: '12345678' };
+const identity = { name: 'Muhammadsodik', email: 'muhammadsodik@example.edu' };
+const account = { username: 'muhammadsodik_13', password: '12345678', confirm: '12345678' };
 assert.equal(registrationStepValid(0, identity, account, 'Student'), true);
 assert.equal(registrationStepValid(0, { ...identity, email: 'wrong' }, account, 'Student'), false);
 assert.equal(registrationStepValid(1, identity, account, 'Student'), true);

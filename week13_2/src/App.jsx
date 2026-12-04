@@ -76,7 +76,7 @@ export default function App() {
         <div className="container topnav-inner">
           <div className="owner">
             <strong>{STUDENT.name}</strong>
-            <span>ID {STUDENT.id}</span>
+            <span>Web Programming</span>
           </div>
           <div className="nav-pills">
             {PAGES.map(item => (
@@ -91,7 +91,7 @@ export default function App() {
         <Page key={path} path={path} />
       </main>
       <footer className="site-footer">
-        <div className="container">© 2026 {STUDENT.name} ({STUDENT.id}) · Web Programming · Week 13_2</div>
+        <div className="container">© 2026 {STUDENT.name} · Web Programming · Week 13_2</div>
       </footer>
     </>
   );

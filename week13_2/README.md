@@ -1,6 +1,6 @@
 # Week 13_2: React Router & Navigation
 
-By **Ruziboy Akhmadaliev** · Student ID 202539434
+By **Muhammadsodik**
 
 A study hub for the Week 13 Friday lesson on single page applications with React Router. Built with Vite, React and `react-router-dom`. Every demo runs in its own small browser window with an address bar and Back/Forward buttons, so you can watch the URL change.
 

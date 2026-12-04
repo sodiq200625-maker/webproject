@@ -45,7 +45,7 @@ export default function Hub() {
         title="Week 13_2: React Router & Navigation"
         subtitle="Single Page Applications · BrowserRouter, Routes, NavLink, Outlet, useParams & useNavigate"
       >
-        <p className="byline">By <strong>{STUDENT.name}</strong> · Student ID <strong>{STUDENT.id}</strong></p>
+        <p className="byline">By <strong>{STUDENT.name}</strong></p>
       </Hero>
       <div className="grid-3">
         {TASKS.map((task, index) => (

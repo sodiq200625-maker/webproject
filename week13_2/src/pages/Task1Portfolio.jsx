@@ -25,7 +25,7 @@ function Layout() {
   return (
     <div className="mini-site">
       <header className="mini-header">
-        <Link to="/" className="mini-logo">RA<span>.</span></Link>
+        <Link to="/" className="mini-logo">M<span>.</span></Link>
         <nav className="mini-nav" aria-label="Portfolio">
           {/* NavLink gets the "active" class on the current page. "end" keeps Home from matching every path. */}
           <NavLink to="/" end>Home</NavLink>
@@ -60,7 +60,7 @@ function About() {
   return (
     <section className="mini-page">
       <h2 className="mini-title">About me</h2>
-      <p>I'm a first-year Computer Engineering student (ID {STUDENT.id}). This semester I went from semantic HTML to React apps with state, effects, forms and routing.</p>
+      <p>I'm a Computer Engineering student learning web development. This semester I went from semantic HTML to React apps with state, effects, forms and routing.</p>
       <ul className="tags" aria-label="Skills">
         {['HTML', 'CSS', 'JavaScript', 'React', 'React Router', 'Accessibility', 'Git'].map(skill => <li key={skill} className="tag static">{skill}</li>)}
       </ul>

@@ -301,7 +301,7 @@ function LoginPage() {
     <div className="mini-page">
       <h3 className="mini-title">Log in</h3>
       <p>{location.state?.from ? <>You need to log in to see <code>{location.state.from}</code>.</> : 'Log in to continue.'}</p>
-      <button type="button" className="btn small" style={{ justifySelf: 'start' }} onClick={() => { login('Ruziboy'); navigate(from, { replace: true }); }}>Log in as Ruziboy</button>
+      <button type="button" className="btn small" style={{ justifySelf: 'start' }} onClick={() => { login('Muhammadsodik'); navigate(from, { replace: true }); }}>Log in as Muhammadsodik</button>
     </div>
   );
 }

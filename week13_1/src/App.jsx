@@ -21,7 +21,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="hero-card">
       <div className="hero-copy"><p className="hero-kicker"><span className="hero-seal">✳</span> EMERALD CAMPUS <span className="kicker-line" /></p><h1>Week 13:<br /><em>React Forms</em></h1><p className="hero-intro">A thoughtful collection of form patterns, student tools, and hands-on practice.</p>
-        <div className="hero-student"><span className="hero-avatar">RA</span><span><strong>AKHMADALIEV RUZIBOY</strong><small>ID 202539434 · Web Programming (K0126_002)</small></span><span className="passport-stamp">STUDENT<br />PASSPORT</span></div>
+        <div className="hero-student"><span className="hero-avatar">M</span><span><strong>MUHAMMADSODIK</strong><small>Web Programming · Practice Portfolio</small></span><span className="passport-stamp">STUDENT<br />PASSPORT</span></div>
       </div>
       <svg className="hero-leaf-art" viewBox="0 0 300 350" fill="none" aria-hidden="true"><path d="M262 344C245 247 226 161 119 47M225 250c-55-6-91-37-101-79 49 3 82 24 101 79ZM202 178c-8-55 8-96 50-126 14 48-2 89-50 126ZM175 121c-45-12-71-42-76-83 40 9 66 33 76 83ZM240 298c-48-19-69-49-67-89 42 16 63 43 67 89Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M262 344c7-57 19-100 37-130M256 294c-36-2-62-19-75-49 35 0 59 14 75 49ZM282 243c-3-33 7-58 31-78 8 29-2 54-31 78Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
       <span className="hero-orbit orbit-one" /><span className="hero-orbit orbit-two" /><span className="hero-glow" />

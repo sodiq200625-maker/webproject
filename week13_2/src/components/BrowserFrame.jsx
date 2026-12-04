@@ -25,7 +25,7 @@ function AddressBar() {
       {/* navigate(-1) and navigate(1) move through history like the browser's own buttons. */}
       <button type="button" className="browser-btn" aria-label="Back" onClick={() => navigate(-1)}>←</button>
       <button type="button" className="browser-btn" aria-label="Forward" onClick={() => navigate(1)}>→</button>
-      <span className="browser-url" aria-label="Current URL">ruziboy.dev{url}</span>
+      <span className="browser-url" aria-label="Current URL">muhammadsodik.dev{url}</span>
     </div>
   );
 }
